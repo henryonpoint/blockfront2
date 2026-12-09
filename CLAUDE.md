@@ -89,6 +89,11 @@ Real checks of looks and frame rate were done in Henry's own Chrome on High.
 - Solo only. No tanks, jeeps, boats, shop or touch controls.
 - 1942: no pistol, sniper rifle, bazooka, grenades or bombs. No runway: taking off puts you in the air above camp.
   Fighters fly slowly to suit the small island (about 256 by 192 m) and rarely get low when strafing.
+- Fighters (tuned 2026-12-08 with `battle.py --era ww2 --seed 1..4`): 650 health for the ones that fly themselves,
+  900 for yours, and they only fire inside a tight cone (`PLANE_HP`, `PILOT_HP`, `DOG_CONE` at the top of `sim.js`).
+  They live 35 to 71 s in the air, about 50 s on average (was 9 to 19 s). All losses are to other fighters.
+- Red took all five points inside 4 minutes in 2 of 4 seeded 1942 battles, both before and after the fighter
+  change, and Blue never did. Possible Red advantage worth a look.
 - The temple and buildings are solid blocks you cannot enter. Moving diorama parts have no collision.
 - In 1942 the diorama's ancient workers, sledges, boats, birds and smoke are hidden (one switch in `main.js`).
 - The diorama's 14 second animation loop jumps when it wraps.

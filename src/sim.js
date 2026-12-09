@@ -21,6 +21,8 @@ const SETS = {
   ],
 };
 export const PLANE_GUN = { id: 'plane', dmg: 13, v: 300, cool: 0.09, grav: 3, spread: 0.016 };
+// fighter toughness: tuned with test/battle.py so a fighter that flies itself lasts about a minute in the air
+const PLANE_HP = 650, PILOT_HP = 900, DOG_CONE = 0.04;
 export const WEAPONS = [...SETS.ancient];
 export function setEra(era) { S.era = SETS[era] ? era : 'ancient'; WEAPONS.length = 0; WEAPONS.push(...SETS[S.era]); }
 export const TEAMS = ['blue', 'red'];
@@ -306,7 +308,7 @@ function addPlane(team, wait, human) {
 }
 function launch(a) {
   const b = S.map.bases[a.team], ang = Math.atan2(b.x, b.z) + S.rng.range(-0.4, 0.4);
-  a.x = Math.sin(ang) * 185; a.z = Math.cos(ang) * 185; a.y = S.rng.range(62, 78); a.yaw = ang + Math.PI; a.pitch = 0; a.roll = 0; a.sp = 27; a.hp = a.maxHp = 120; a.alive = true; a.down = false; a.mode = 'patrol'; a.wp = null; a.tgt = null; a.lastBy = null;
+  a.x = Math.sin(ang) * 185; a.z = Math.cos(ang) * 185; a.y = S.rng.range(62, 78); a.yaw = ang + Math.PI; a.pitch = 0; a.roll = 0; a.sp = 27; a.hp = a.maxHp = PLANE_HP; a.alive = true; a.down = false; a.mode = 'patrol'; a.wp = null; a.tgt = null; a.lastBy = null;
 }
 function hitPlane(a, dmg, by) {
   if (!a.alive || a.down || (by && by.team === a.team)) return;
@@ -354,7 +356,7 @@ function stepPlanes(dt, inp) {
     if (a.mode === 'dog' && t && t.alive && !t.down) {
       const d = Math.hypot(t.x - a.x, t.y - a.y, t.z - a.z), lead = d / PLANE_GUN.v, cp = Math.cos(t.pitch);
       tx = t.x + Math.sin(t.yaw) * cp * t.sp * lead; ty = t.y + Math.sin(t.pitch) * t.sp * lead; tz = t.z + Math.cos(t.yaw) * cp * t.sp * lead;
-      fire = d < 140 && noseOff(a, tx, ty, tz) < 0.08; if (d < 22) { ty += 25; }
+      fire = d < 140 && noseOff(a, tx, ty, tz) < DOG_CONE; if (d < 22) { ty += 25; }
     } else if (a.mode === 'strafe' && t && t.alive && !t.plane && a.modeT > 0) {
       const d = Math.hypot(t.x - a.x, t.z - a.z); tx = t.x; ty = t.y + 1; tz = t.z;
       fire = d < 150 && noseOff(a, tx, ty, tz) < 0.06;
@@ -380,7 +382,8 @@ function togglePlane(p) {
   if (p.plane) { const a = p.plane; a.pilot = null; p.plane = null; S.planes.splice(S.planes.indexOf(a), 1); spawn(p); return; }
   const b = S.map.bases[p.team]; if (Math.hypot(p.x - b.x, p.z - b.z) > b.r + 14) { S.events.push({ t: 'say', text: 'Planes take off from your own camp. Go back there and press F.' }); return; }
   const a = addPlane(p.team, 0, true), ang = Math.atan2(-b.x, -b.z);
-  a.x = b.x - Math.sin(ang) * 45; a.z = b.z - Math.cos(ang) * 45; a.y = b.y + 50; a.yaw = ang; a.pitch = 0; a.roll = 0; a.sp = 27; a.hp = a.maxHp = 260;   // the plane you fly is tougher than the ones that fly themselves a.alive = true; a.down = false; a.pilot = p; a.kills = 0;
+  a.x = b.x - Math.sin(ang) * 45; a.z = b.z - Math.cos(ang) * 45; a.y = b.y + 50; a.yaw = ang; a.pitch = 0; a.roll = 0; a.sp = 27; a.hp = a.maxHp = PILOT_HP;   // the plane you fly is tougher than the ones that fly themselves
+  a.alive = true; a.down = false; a.pilot = p; a.kills = 0;
   p.plane = a; p.aimK = 0; p.yaw = ang; p.pitch = -0.25; p.drawT = 0; p.speed = 0; S.events.push({ t: 'say', text: 'You are flying. The plane follows where you look. Click to fire, W and S for speed, F to return to camp.' });
 }
 function stepPilot(p, a, inp, dt) {
