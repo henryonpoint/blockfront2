@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Blockfront 2: Giza</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #1a140e; font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color: #fff; user-select: none; -webkit-user-select: none; }
+  canvas#view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  .hud { position: fixed; pointer-events: none; text-shadow: 0 1px 3px rgba(0,0,0,.7); }
+  #cross { left: 50%; top: 50%; width: 22px; height: 22px; margin: -11px 0 0 -11px; }
+  #cross i { position: absolute; background: #fff; box-shadow: 0 0 2px rgba(0,0,0,.8); }
+  #cross i:nth-child(1) { left: 10px; top: 0; width: 2px; height: 7px; } #cross i:nth-child(2) { left: 10px; bottom: 0; width: 2px; height: 7px; }
+  #cross i:nth-child(3) { top: 10px; left: 0; height: 2px; width: 7px; } #cross i:nth-child(4) { top: 10px; right: 0; height: 2px; width: 7px; }
+  #cross.hit i { background: #ffd24a; } #cross.kill i { background: #ff5a48; }
+  #draw { left: 50%; top: calc(50% + 26px); width: 70px; height: 5px; margin-left: -35px; background: rgba(0,0,0,.35); border-radius: 3px; overflow: hidden; opacity: 0; }
+  #draw b { display: block; height: 100%; width: 0; background: #ffd24a; }
+  #points { top: 14px; left: 50%; transform: translateX(-50%); display: flex; gap: 8px; }
+  .pt { width: 38px; height: 38px; border-radius: 50%; background: rgba(30,26,20,.72); border: 3px solid #d9cfb6; display: flex; align-items: center; justify-content: center; font-weight: 650; font-size: 17px; position: relative; overflow: hidden; }
+  .pt span { position: relative; z-index: 1; } .pt u { position: absolute; left: 0; right: 0; bottom: 0; height: 0; }
+  #score { top: 60px; left: 50%; transform: translateX(-50%); font-size: 14px; font-weight: 600; white-space: nowrap; }
+  #score .b { color: #7fb0ff; } #score .r { color: #ff8a7a; }
+  #health { left: 18px; bottom: 16px; background: rgba(24,20,14,.6); border-radius: 12px; padding: 10px 14px; display: flex; align-items: center; gap: 12px; }
+  #hp { font-size: 30px; font-weight: 700; min-width: 54px; } #hpbar { width: 150px; height: 9px; border-radius: 5px; background: rgba(255,255,255,.16); overflow: hidden; } #hpbar b { display: block; height: 100%; width: 100%; background: #46d07a; }
+  #weapons { right: 18px; bottom: 16px; display: flex; gap: 8px; }
+  .wp { background: rgba(24,20,14,.6); border: 2px solid transparent; border-radius: 10px; padding: 7px 13px; font-size: 14px; font-weight: 600; opacity: .7; } .wp.on { border-color: #ffd24a; opacity: 1; } .wp small { display: block; font-size: 11px; opacity: .75; font-weight: 500; }
+  #msg { top: 22%; left: 50%; transform: translateX(-50%); font-size: 22px; font-weight: 650; text-align: center; opacity: 0; transition: opacity .3s; }
+  #feed { top: 96px; right: 18px; text-align: right; font-size: 13.5px; line-height: 1.5; font-weight: 550; }
+  #stats { top: 12px; left: 14px; font-size: 12px; line-height: 1.45; background: rgba(20,16,12,.55); border-radius: 8px; padding: 6px 10px; font-variant-numeric: tabular-nums; }
+  #hurt { inset: 0; background: radial-gradient(ellipse at center, rgba(160,0,0,0) 55%, rgba(170,10,0,.55) 100%); opacity: 0; }
+  #dead { top: 40%; left: 50%; transform: translateX(-50%); font-size: 20px; font-weight: 600; text-align: center; display: none; }
+  #menu { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: linear-gradient(rgba(20,14,8,.35), rgba(20,14,8,.78)); z-index: 10; }
+  #menu .card { background: rgba(28,22,15,.9); border: 1px solid rgba(255,225,160,.25); border-radius: 18px; padding: 30px 38px; max-width: 560px; text-align: center; box-shadow: 0 20px 60px rgba(0,0,0,.5); }
+  #menu h1 { margin: 0 0 4px; font-size: 38px; letter-spacing: .5px; } #menu h1 em { font-style: normal; color: #ffd24a; }
+  #menu p { margin: 8px 0; font-size: 15px; line-height: 1.5; color: #e9dfc8; } #menu .keys { font-size: 13.5px; color: #cfc4a8; }
+  #menu .row { display: flex; gap: 12px; justify-content: center; margin: 16px 0 6px; flex-wrap: wrap; }
+  button { font: inherit; font-size: 16px; font-weight: 650; color: #fff; border: 0; border-radius: 11px; padding: 12px 22px; cursor: pointer; pointer-events: auto; }
+  button.blue { background: #2a62c8; } button.red { background: #c2352b; } button.plain { background: rgba(255,255,255,.14); font-size: 14px; padding: 8px 14px; font-weight: 550; } button.plain.on { background: #ffd24a; color: #2a2010; }
+  #menu label { font-size: 13.5px; color: #cfc4a8; align-self: center; }
+</style>
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }
+</script>
+</head>
+<body>
+<canvas id="view"></canvas>
+<div id="hurt" class="hud"></div>
+<div id="cross" class="hud"><i></i><i></i><i></i><i></i></div>
+<div id="draw" class="hud"><b></b></div>
+<div id="points" class="hud"></div>
+<div id="score" class="hud"></div>
+<div id="health" class="hud"><div id="hp">100</div><div id="hpbar"><b></b></div></div>
+<div id="weapons" class="hud"></div>
+<div id="msg" class="hud"></div>
+<div id="feed" class="hud"></div>
+<div id="stats" class="hud"></div>
+<div id="dead" class="hud"></div>
+<div id="menu"><div class="card">
+  <h1>Blockfront 2: <em id="eraTitle">Giza</em></h1>
+  <div class="row"><label>Battle</label><button class="plain on" data-era="ancient">Giza 2560 BC</button><button class="plain" data-era="ww2">Giza 1942</button></div>
+  <p id="eraBlurb">2560 BC. The Great Pyramid is two-thirds built. Take all five control points with bow, knife and scythe.</p>
+  <div class="row"><button class="blue" data-team="blue">Play as Blue</button><button class="red" data-team="red">Play as Red</button></div>
+  <div class="row"><label>Soldiers a side</label><button class="plain" data-n="8">8</button><button class="plain on" data-n="12">12</button><button class="plain" data-n="20">20</button><button class="plain" data-n="30">30</button></div>
+  <div class="row"><label>Graphics</label><button class="plain" data-q="low">Low</button><button class="plain" data-q="medium">Medium</button><button class="plain" data-q="high">High</button></div>
+  <p class="keys">WASD move &nbsp; Mouse look &nbsp; Shift run &nbsp; Space jump &nbsp; C crouch<br><span id="eraKeys">1 Bow (hold to draw, release to shoot) &nbsp; 2 Knife &nbsp; 3 Scythe</span> &nbsp; P readout &nbsp; T tour &nbsp; Esc menu</p>
+  <p class="keys" id="menuNote"></p>
+</div></div>
+<script>
+  // the graphics level has to be known before the world is built
+  (function () { var q = new URLSearchParams(location.search).get('q'), s = null, set = null; try { s = localStorage.getItem('bf2_quality'); set = localStorage.getItem('bf2_quality_set'); } catch (e) { }
+    var ok = ['low', 'medium', 'high']; window.__bf2q = ok.indexOf(q) >= 0 ? q : ok.indexOf(s) >= 0 ? s : (matchMedia('(pointer: coarse)').matches ? 'low' : 'high'); window.__bf2qSet = !!(q || set); })();
+</script>
+<div id="loading" style="position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font-size:18px;color:#e9dfc8;z-index:20;background:#1a140e">Building Giza...</div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
