@@ -62,12 +62,20 @@ The workspace this was built in was reset before the first push. The game files 
 published artifact. These were not, and need rebuilding when next needed:
 
 - `tools/make_world.py` and `vendor/giza.html` (the generator for `src/gizaworld.js` and its source).
-- `test/serve.py` and its scripts: a local web server driving a headless browser, with three@0.170.0 served
-  locally and animation frames off. A battle test called `BF2.begin('blue')` and stepped `BF2.step(1/30)` for 3
-  to 5 minutes, then reported takedowns, point owners, plane state and any NaN. Pictures were taken with
-  `renderer.domElement.toDataURL()` right after a render, on Low quality only (the software renderer crashes on
-  Medium and High, and whenever the whole island is in view).
 - The local commit history.
+
+## Test tools (rebuilt 2026-12-08)
+
+Need Python 3 with Playwright and its Chromium, and npm (three@0.170.0 is fetched once into `test/.cache/`,
+which is not committed). Run from the `test` folder:
+
+- `python3 serve.py [port]`: local web server (default 8017) with three.js served locally. Also handy for playing.
+- `python3 battle.py [--era ancient|ww2] [--minutes 4] [--team blue|red] [--per-team 12]`: calls
+  `BF2.begin` and steps `BF2.step(1/30)` with animation frames off, no drawing. Prints takedowns, alive counts,
+  point owners and plane state every 30 game seconds. Exits 1 on any NaN or page error.
+- `python3 shot.py out.png [--era ww2] [--at A..E|blue|red] [--seconds 5] [--yaw] [--pitch]`: Low quality picture
+  via `renderer.domElement.toDataURL()` right after a render. The software renderer crashes on Medium and High,
+  and whenever the whole island is in view, so keep to first person. The HTML HUD is not in the picture.
 
 Real checks of looks and frame rate were done in Henry's own Chrome on High.
 
