@@ -56,12 +56,17 @@ canvas, read the quality level, size shadows by quality (8192, 4096, 2048), run 
 skip bloom on Low, leave the camera alone while playing, not run its own loop, and export `window.GIZAW`.
 That demo repo has no license file. Henry has said sharing is fine.
 
+To regenerate: `python3 tools/make_world.py` writes `src/gizaworld.js`; `--check` only reports whether it matches.
+`vendor/giza.html` is the demo as of agent-demos commit `ed4ed8e` (stored with Windows line endings, which the script
+handles). Every patch must match exactly once, so a changed demo stops the script. To change the world, edit a
+patch in the script, never `src/gizaworld.js`.
+
 ## Lost and to be rebuilt
 
 The workspace this was built in was reset before the first push. The game files were recovered whole from the
-published artifact. These were not, and need rebuilding when next needed:
+published artifact. The generator and test tools were rebuilt on 2026-12-08 (the generator reproduces
+`src/gizaworld.js` byte for byte). Still lost:
 
-- `tools/make_world.py` and `vendor/giza.html` (the generator for `src/gizaworld.js` and its source).
 - The local commit history.
 
 ## Test tools (rebuilt 2026-12-08)
